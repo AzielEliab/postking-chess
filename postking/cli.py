@@ -242,16 +242,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
 
     if args.cmd == "ui":
-        from postking.ui import serve
+        from postking.ui import DEFAULT_PORT, cli_port_choice, port_in_use, serve
 
+        port, fallback = cli_port_choice(args.port, DEFAULT_PORT, argv=argv)
         try:
-            serve(host=args.host, port=args.port)
+            serve(host=args.host, port=port, fallback=fallback)
         except ValueError as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 2
         except OSError as exc:
             reason = exc.strerror or str(exc)
-            print(f"error: could not open the board on port {args.port} ({reason}).", file=sys.stderr)
+            if port_in_use(exc):
+                reason = "address already in use (by Post-King Chess or another local app)"
+            print(f"error: could not open the board on port {port} ({reason}).", file=sys.stderr)
             print("Try: postking ui --port 8845", file=sys.stderr)
             return 2
         return 0
