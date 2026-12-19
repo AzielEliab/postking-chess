@@ -20,6 +20,25 @@ from postking import __version__
 from postking.continuity import normalize_difficulty
 from postking.game import DEFAULT_SAVE, Game, GameError, default_save_path
 
+
+def port_number(value: str) -> int:
+    """argparse type for --port: a whole number from 0 to 65535 (0 = OS-picked free port).
+
+    Rejects out-of-range values up front with a usage error (exit 2) instead of
+    letting the bind fail later with OverflowError.
+    """
+    try:
+        port = int(value)
+    except (TypeError, ValueError):
+        raise argparse.ArgumentTypeError(
+            f"port must be a whole number from 0 to 65535 (got {value!r})"
+        ) from None
+    if not 0 <= port <= 65535:
+        raise argparse.ArgumentTypeError(
+            f"port must be a whole number from 0 to 65535 (got {port})"
+        )
+    return port
+
 AUTHOR = "Aziel Eliab"
 MOTTO = "The goal is not to win. The goal is to remain."
 
@@ -128,7 +147,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
     p_ui = sub.add_parser("ui", parents=[common], help="Open the board on this computer.")
     p_ui.add_argument("--host", default="127.0.0.1", help="Loopback host (default 127.0.0.1).")
-    p_ui.add_argument("--port", type=int, default=8844, help="Port (default 8844).")
+    p_ui.add_argument("--port", type=port_number, default=8844, help="Port (default 8844).")
 
     p_new = sub.add_parser("new", parents=[common], help="Start a saved game.")
     p_new.add_argument(
